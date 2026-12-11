@@ -84,7 +84,21 @@ function tableBlock(placeholder){return `<section class="panel" id="bang"><h2>B�
 function nfield(id,label,v,min,max,step=1){return `<label class="field">${label}<input id="${id}" type="number" value="${v}" min="${min}" max="${max}" step="${step}" required></label>`}
 function select(id,label,entries,selected){return `<label class="field">${label}<select id="${id}">${entries.map(([v,n])=>`<option value="${v}" ${v===selected?"selected":""}>${n}</option>`).join("")}</select></label>`}
 function stock(t){return detailTop(t,jumpData)+`<div class="metrics" id="stats"></div><section class="panel" id="phan-tich"><h2>Diễn biến giá ABC-6</h2><p class="hint">Mỗi ngày gồm 7 mức giá. Phiên đầu và phiên cuối xác định giá mở cửa và đóng cửa.</p><div class="controls">${nfield("start","Từ ngày số",1,1,365)}${nfield("end","Đến ngày số",365,1,365)}${select("price","Loại giá",Object.entries(priceLabels),"close")}${select("stockView","Biểu đồ",[["price","Đường giá"],["change","Biến động trong ngày"]],"price")}<button id="reset" class="btn">Đặt lại</button></div><div class="checkrow">${[["band","Vùng thấp – cao"],["ma7","MA 7 ngày"],["ma30","MA 30 ngày"],["extreme","Đỉnh và đáy"]].map(([id,n])=>`<label><input type="checkbox" id="${id}" checked>${n}</label>`).join("")}</div><p class="hint" id="rangeError" aria-live="polite"></p>${chartBlock("Giá cổ phiếu theo ngày")}</section><section class="panel"><details><summary>Thống kê mô tả trong khoảng đã chọn</summary><div class="scrolltable" id="summary"></div></details></section>`+tableBlock("Tìm ngày hoặc giá trị…")+sources(t,"Ngày được gán liên tiếp từ 01/01/2026 theo notebook. MA 7 và MA 30 là trung bình trượt của giá đóng cửa trên toàn chuỗi, sau đó mới lọc khoảng ngày. Biến động ngày so sánh đóng cửa với mở cửa cùng ngày. Biến động kỳ so sánh đóng cửa cuối kỳ với mở cửa đầu kỳ.")}
-function health(t){return detailTop(t,[["du-doan","Tính BMI và dự đoán"],...jumpData])+ `<section class="panel" id="du-doan"><h2>Tính BMI và ước lượng cholesterol</h2><div class="controls">${nfield("age","Tuổi (năm)",35,18,90)}${nfield("height","Chiều cao (cm)",170,100,220,.1)}${nfield("weight","Cân nặng (kg)",65,30,180,.1)}</div><div class="result" id="prediction" aria-live="polite"></div><p class="hint">Kết quả minh hoạ mô hình hồi quy đã khớp trên 18 quan sát trong bài thực hành.</p></section><section class="panel" id="phan-tich"><h2>So sánh mô hình hồi quy</h2><div class="controls">${select("model","Biến giải thích",[["age","Tuổi"],["bmi","BMI"],["age_bmi","Tuổi và BMI"]],"age_bmi")}</div><div class="metrics" id="healthStats"></div>${chartBlock("Điểm quan sát và đường hồi quy")}<p class="hint" id="modelNote"></p><details><summary>Biểu đồ gốc từ notebook</summary><div class="gallery">${figure("bieu_do_hoi_quy_cholesterol","Hồi quy cholesterol","Các đồ thị từ notebook đối chiếu kết quả khớp mô hình.")}${figure("bieu_do_tuong_quan_pearson","Ma trận tương quan Pearson","Hệ số tương quan giữa tuổi và cholesterol trên mẫu bằng 0,937.")}</div></details></section>`+tableBlock("Tìm tuổi, BMI hoặc cholesterol…")+sources(t,"BMI = cân nặng (kg) / chiều cao² (m²). Notebook dùng hồi quy tuyến tính bình phương tối thiểu. R² và RMSE được tính trên chính 18 dòng đã dùng để khớp mô hình. Bộ tính ở đầu trang luôn dùng mô hình kết hợp tuổi và BMI.")}
+function healthSlider(id,label,value,min,max,step=1){
+ return `<label class="field">${label}<input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}"></label><output for="${id}" id="${id}Value"></output>`
+}
+function health(t){return detailTop(t,[["tinh-bmi","Tính chỉ số BMI"],["du-doan","Phỏng đoán cholesterol"],...jumpData])+ `
+<section class="panel" id="tinh-bmi"><h2>Tính chỉ số BMI</h2>
+<div class="controls">${healthSlider("bmiHeight","Chiều cao (cm)",170,100,220,.1)}</div>
+<div class="controls">${healthSlider("bmiWeight","Cân nặng (kg)",65,30,180,.1)}</div>
+<div class="result" style="border:2px solid #39894d" aria-live="polite"><b>Kết quả chỉ số BMI</b>
+<div style="font-size:1.8rem"><strong id="bmiValue"></strong></div>
+<div>Phân loại: <b id="bmiCategory"></b></div><div>Rủi ro sức khỏe theo nhóm BMI người trưởng thành: <b id="bmiRisk"></b></div></div></section>
+<section class="panel" id="du-doan"><h2>Phỏng đoán lượng cholesterol</h2>
+<form id="cholForm"><div class="controls">${nfield("height","Chiều cao (cm)",170,100,220,.1)}${nfield("weight","Cân nặng (kg)",65,30,180,.1)}</div>
+<div class="controls">${healthSlider("age","Tuổi (năm)",35,18,90)}</div>
+<button class="btn" type="submit">Phỏng đoán cholesterol</button></form>
+<div class="result" style="border:2px solid var(--blue)" id="prediction" aria-live="polite"></div><p class="hint">Kết quả minh hoạ mô hình hồi quy đã khớp trên 18 quan sát trong bài thực hành.</p></section><section class="panel" id="phan-tich"><h2>So sánh mô hình hồi quy</h2><div class="controls">${select("model","Biến giải thích",[["age","Tuổi"],["bmi","BMI"],["age_bmi","Tuổi và BMI"]],"age_bmi")}</div><div class="metrics" id="healthStats"></div>${chartBlock("Điểm quan sát và đường hồi quy")}<p class="hint" id="modelNote"></p><details><summary>Biểu đồ gốc từ notebook</summary><div class="gallery">${figure("bieu_do_hoi_quy_cholesterol","Hồi quy cholesterol","Các đồ thị từ notebook đối chiếu kết quả khớp mô hình.")}${figure("bieu_do_tuong_quan_pearson","Ma trận tương quan Pearson","Hệ số tương quan giữa tuổi và cholesterol trên mẫu bằng 0,937.")}</div></details></section>`+tableBlock("Tìm tuổi, BMI hoặc cholesterol…")+sources(t,"BMI = cân nặng (kg) / chiều cao² (m²). Notebook dùng hồi quy tuyến tính bình phương tối thiểu. R² và RMSE được tính trên chính 18 dòng đã dùng để khớp mô hình. Công cụ phỏng đoán cholesterol luôn dùng mô hình kết hợp tuổi và BMI.")}
 function economy(t){return detailTop(t,[["phan-tich","Chuỗi số liệu"],["hinh","Hình từ notebook"],["bang","Bảng số liệu"],["phuong-phap","Nguồn dữ liệu"]])+`<div class="metrics">${metrics([["Chuỗi tăng trưởng GDP","1985–2024"],["Chuỗi lạm phát","1996–2024"],["GDP tăng năm 2024","7,1%"],["Lạm phát năm 2024","3,6%"]])}</div><section class="panel" id="phan-tich"><h2>Diễn biến theo năm</h2><div class="controls">${select("period","Khoảng thời gian",[["all","1985–2024"],["common","1996–2024"],["1996","1996–2003"],["2004","2004–2011"],["2012","2012–2019"],["2020","2020–2024"]],"all")}</div>${chartBlock("Tăng trưởng GDP thực và lạm phát hằng năm của Việt Nam")}<p class="hint">Đơn vị %. Dấu “—” trong bảng chỉ những năm tệp dữ liệu chưa có số liệu lạm phát.</p></section><section class="panel" id="hinh"><h2>Bốn góc nhìn từ notebook</h2><p class="hint">Chọn một hình để mở bản lớn.</p><div class="gallery">${ECON_IMAGES.map(x=>figure(...x)).join("")}</div></section>`+tableBlock("Tìm năm hoặc tỷ lệ…")+sources(t,"Hai tệp CSV đi kèm báo cáo ghi tăng trưởng GDP thực và lạm phát theo CPI, làm tròn đến một chữ số thập phân. Báo cáo đối chiếu với các chỉ tiêu NY.GDP.MKTP.KD.ZG và FP.CPI.TOTL.ZG trong bộ Chỉ số Phát triển Thế giới của Ngân hàng Thế giới.")}
 /* HÌNH MINH HOẠ — khổ vẽ tự thích nghi với kích thước của thẻ. */
 function canvasContext(el){
@@ -204,11 +218,39 @@ function stockUpdate(){
  const body=keys.map((k,i)=>{const arr=rows.map(r=>r[k]).sort((a,b)=>a-b),n=arr.length,m=mean(arr),sd=n<2?null:Math.sqrt(arr.reduce((s,v)=>s+(v-m)**2,0)/(n-1)),median=(arr[Math.floor((n-1)/2)]+arr[Math.floor(n/2)])/2;return [names[i],...[m,sd,arr[0],median,arr[n-1]].map(v=>format(v))]});
  $("summary").innerHTML="<table><thead><tr>"+["Chỉ tiêu","Trung bình","Độ lệch chuẩn","Nhỏ nhất","Trung vị","Lớn nhất"].map(x=>"<th>"+x+"</th>").join("")+"</tr></thead><tbody>"+body.map(r=>"<tr>"+r.map(v=>"<td>"+v+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
 }
+function healthBMI(height,weight){return weight/(height/100)**2}
+function bmiGroup(bmi){
+ if(bmi<18.5)return ["Thiếu cân","Tăng"];
+ if(bmi<25)return ["Bình thường","Thấp nhất"];
+ if(bmi<30)return ["Thừa cân","Tăng"];
+ if(bmi<35)return ["Béo phì độ I","Cao"];
+ if(bmi<40)return ["Béo phì độ II","Rất cao"];
+ return ["Béo phì độ III","Cực kỳ cao"]
+}
+function updateBMI(){
+ const height=$("bmiHeight").valueAsNumber,weight=$("bmiWeight").valueAsNumber;
+ const bmi=healthBMI(height,weight),[category,risk]=bmiGroup(bmi);
+ $("bmiHeightValue").textContent=format(height)+" cm";
+ $("bmiWeightValue").textContent=format(weight)+" kg";
+ $("bmiValue").textContent=format(bmi)+" kg/m²";
+ $("bmiCategory").textContent=category;
+ $("bmiRisk").textContent=risk
+}
 function prediction(){
- const fields=["age","height","weight"].map($),valid=fields.every(el=>el.checkValidity());
- if(!valid){$("prediction").textContent="Nhập tuổi từ 18–90, chiều cao 100–220 cm và cân nặng 30–180 kg.";return}
- const [a,h,w]=fields.map(el=>+el.value),b=w/(h/100)**2,m=HEALTH.models.age_bmi;
- $("prediction").innerHTML=`BMI <b>${format(b)} kg/m²</b> · Cholesterol ước lượng <b>${format(m.intercept+m.age*a+m.bmi*b)} mmol/L</b>`
+ const age=$("age").valueAsNumber,bmi=healthBMI($("height").valueAsNumber,$("weight").valueAsNumber);
+ const m=HEALTH.models.age_bmi,chol=m.intercept+m.age*age+m.bmi*bmi;
+ $("prediction").innerHTML=`<b>Kết quả phỏng đoán cholesterol</b><p>BMI tính được: <b>${format(bmi)} kg/m²</b> (${bmiGroup(bmi)[0]})<br>Tuổi: <b>${age} tuổi</b></p>Lượng cholesterol dự đoán: <strong style="font-size:1.5rem;color:var(--blue)">${format(chol)} mmol/L</strong>`
+}
+function bindHealthWidgets(){
+ $("bmiHeight").oninput=updateBMI;
+ $("bmiWeight").oninput=updateBMI;
+ $("ageValue").textContent=$("age").value+" tuổi";
+ $("cholForm").oninput=()=>{
+  $("ageValue").textContent=$("age").value+" tuổi";
+  $("prediction").textContent="Nhấn Phỏng đoán cholesterol để xem kết quả mới."
+ };
+ $("cholForm").onsubmit=event=>{event.preventDefault();prediction()};
+ updateBMI();prediction()
 }
 function healthUpdate(){
  const key=$("model").value,m=HEALTH.models[key],rows=HEALTH.rows,combined=key==="age_bmi",predict=r=>m.intercept+(m.age||0)*r.age+(m.bmi||0)*r.bmi;
@@ -232,7 +274,7 @@ function bindPage(){
   ["start","end","price","stockView","band","ma7","ma30","extreme"].forEach(id=>$(id).oninput=stockUpdate);
   $("reset").onclick=()=>{$("start").value=1;$("end").value=stockDays.length;$("price").value="close";$("stockView").value="price";["band","ma7","ma30","extreme"].forEach(id=>$(id).checked=true);$("query").value="";stockUpdate()};stockUpdate()
  }
- if(current==="cholesterol"){["age","height","weight"].forEach(id=>$(id).oninput=prediction);$("model").onchange=healthUpdate;prediction();healthUpdate()}
+ if(current==="cholesterol"){bindHealthWidgets();$("model").onchange=healthUpdate;healthUpdate()}
  if(current==="kinh-te"){$("period").onchange=econUpdate;econUpdate()}
  document.querySelectorAll("[data-jump]").forEach(a=>a.onclick=e=>{e.preventDefault();$(a.dataset.jump)?.scrollIntoView({block:"start"})});
  if(overviewObserver)overviewObserver.disconnect();
